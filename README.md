@@ -12,6 +12,18 @@ Portfolio-ready client portal: login → dashboard → invoices → mock Stripe 
 
 Auth, plan upgrades, invoices, and admin all work in the browser without Supabase, Stripe keys, or a database.
 
+### Vercel settings (if you see 404)
+
+In **Project → Settings → Build & Development**:
+
+- Framework Preset: **Next.js** (not Other)
+- Build Command: leave default (`next build`) — no override
+- Output Directory: leave **empty** / default (do not set `out` or `.next`)
+- Root Directory: leave empty (repo root)
+- Env vars: none required
+
+Then **Redeploy** (uncheck “Use existing Build Cache”).
+
 ## Demo path
 
 1. Open `/` → Enter the portal  
