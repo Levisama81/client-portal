@@ -24,8 +24,8 @@ export default function BillingSuccessPage() {
           Welcome to Portico Pro
         </h2>
         <p className="mt-3 max-w-sm text-paper/70">
-          Your plan badge updated across the app. Show a client the admin view
-          next—that&apos;s the founder money shot.
+          Your plan badge updated across the app. Pro is stored on your
+          Supabase profile—show a client the admin view next.
         </p>
         <ul className="mt-6 space-y-2 text-sm text-paper/75">
           {[

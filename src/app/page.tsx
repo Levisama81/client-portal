@@ -129,7 +129,7 @@ export default function LandingPage() {
 
         <footer className="flex items-center justify-between px-5 py-8 text-xs text-muted md:px-10">
           <span className="font-display text-sm text-forest">Portico</span>
-          <span>UI portfolio piece · Supabase & Stripe next</span>
+          <span>Supabase auth · live data · Vercel ready</span>
         </footer>
       </main>
     </div>

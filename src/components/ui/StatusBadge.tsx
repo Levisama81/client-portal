@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "@/lib/mock-data";
+import type { InvoiceStatus } from "@/lib/types";
 
 const styles: Record<
   InvoiceStatus | "active" | "trial" | "churned" | "free" | "pro",

@@ -1,35 +1,31 @@
-# Portico — Client Portal SaaS UI
+# Portico — Client Portal SaaS
 
-Portfolio-ready client portal: login → dashboard → invoices → mock Stripe checkout → admin.
+Login → dashboard → invoices → checkout → admin, backed by **Supabase**.
 
-## Zero config deploy
+## Zero friction deploy
 
-**No environment variables.** Deploy to Vercel and it works immediately — same idea as Lovable-style demos.
+Anon URL + key are embedded as fallbacks (safe for public clients), so **Vercel needs no env vars**. Optional overrides:
 
-| Needs secrets? | What runs “backend” logic |
-|----------------|---------------------------|
-| No             | Browser mock auth (`localStorage`) + in-app mock data |
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+```
 
-Auth, plan upgrades, invoices, and admin all work in the browser without Supabase, Stripe keys, or a database.
+## What Supabase powers
 
-### Vercel settings (if you see 404)
+| Feature | Backend |
+|---------|---------|
+| Sign up / sign in | Supabase Auth |
+| Profile + plan (Free/Pro) | `profiles` table |
+| Invoices | `invoices` |
+| Admin clients / MRR | `clients` |
+| Dashboard chart / activity | `revenue_months`, `activity_events` |
 
-In **Project → Settings → Build & Development**:
+Checkout is still mock Stripe UI, but **upgrading writes `plan = pro` to your profile**.
 
-- Framework Preset: **Next.js** (not Other)
-- Build Command: leave default (`next build`) — no override
-- Output Directory: leave **empty** / default (do not set `out` or `.next`)
-- Root Directory: leave empty (repo root)
-- Env vars: none required
+## Demo tip
 
-Then **Redeploy** (uncheck “Use existing Build Cache”).
-
-## Demo path
-
-1. Open `/` → Enter the portal  
-2. Sign in (any password works; email is prefilled)  
-3. Dashboard → Invoices → Billing → Checkout  
-4. Admin for the founder/MRR view  
+In Supabase → **Authentication → Providers → Email**, turn **Confirm email** OFF so signups log in instantly.
 
 ## Local
 
@@ -40,8 +36,4 @@ npm run dev
 
 ## Stack
 
-Next.js 16 · React 19 · Tailwind CSS 4 · TypeScript
-
-## Later (optional)
-
-Wire Supabase + real Stripe when you’re ready — not required for Vercel deploy today.
+Next.js 16 · React 19 · Tailwind 4 · Supabase Auth + Postgres

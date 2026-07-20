@@ -3,7 +3,7 @@
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { IconDownload } from "@/components/ui/Icons";
 import { formatCurrency, formatDate } from "@/lib/format";
-import type { Invoice, InvoiceStatus } from "@/lib/mock-data";
+import type { Invoice, InvoiceStatus } from "@/lib/types";
 
 type InvoiceTableProps = {
   invoices: Invoice[];

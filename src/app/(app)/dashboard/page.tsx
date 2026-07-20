@@ -12,9 +12,18 @@ import { InvoiceTable } from "@/components/invoices/InvoiceTable";
 import { RevenueChart } from "@/components/dashboard/RevenueChart";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 import { CollectionRing } from "@/components/dashboard/CollectionRing";
-import { getCurrentUser } from "@/lib/auth";
+import {
+  fetchActivity,
+  fetchInvoices,
+  fetchRevenueSeries,
+} from "@/lib/data";
 import { formatCurrency } from "@/lib/format";
-import { INVOICES, invoiceSummary, type SessionUser } from "@/lib/mock-data";
+import {
+  invoiceSummary,
+  type ActivityItem,
+  type Invoice,
+  type RevenuePoint,
+} from "@/lib/types";
 
 function greeting() {
   const h = new Date().getHours();
@@ -24,20 +33,48 @@ function greeting() {
 }
 
 export default function DashboardPage() {
-  const { openMenu } = useAppShell();
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const summary = invoiceSummary(INVOICES);
+  const { openMenu, user } = useAppShell();
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [revenue, setRevenue] = useState<RevenuePoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const summary = invoiceSummary(invoices);
   const first = user?.name.split(" ")[0];
 
   useEffect(() => {
-    setUser(getCurrentUser());
+    let cancelled = false;
+    (async () => {
+      try {
+        const [inv, act, rev] = await Promise.all([
+          fetchInvoices(),
+          fetchActivity(),
+          fetchRevenueSeries(),
+        ]);
+        if (!cancelled) {
+          setInvoices(inv);
+          setActivity(act);
+          setRevenue(rev);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "Failed to load dashboard");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
     <div className="mx-auto max-w-6xl space-y-9">
       <AppHeader
         title="Dashboard"
-        subtitle={`${greeting()}${first ? `, ${first}` : ""}. Here’s the pulse of your portal.`}
+        subtitle={`${greeting()}${first ? `, ${first}` : ""}. Live data from Supabase.`}
         onMenu={openMenu}
         action={
           user?.plan === "pro" ? (
@@ -53,30 +90,35 @@ export default function DashboardPage() {
         }
       />
 
+      {error ? (
+        <p className="border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+
       <section className="animate-fade-up border border-line bg-paper px-5 py-2 sm:px-0 sm:py-6">
         <div className="grid sm:grid-cols-3">
           <Metric
             label="Collected"
-            value={formatCurrency(summary.paid)}
+            value={loading ? "…" : formatCurrency(summary.paid)}
             hint="Paid invoices"
           />
           <Metric
             label="Outstanding"
-            value={formatCurrency(summary.pending)}
+            value={loading ? "…" : formatCurrency(summary.pending)}
             hint="Awaiting payment"
           />
           <Metric
             label="Overdue"
-            value={formatCurrency(summary.overdue)}
+            value={loading ? "…" : formatCurrency(summary.overdue)}
             hint="Needs follow-up"
-            accent
           />
         </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.35fr_0.75fr]">
         <div className="animate-fade-up delay-1 space-y-5">
-          <RevenueChart />
+          <RevenueChart series={revenue} loading={loading} />
           <div>
             <div className="mb-3 flex items-end justify-between">
               <h2 className="font-display text-2xl font-semibold text-forest">
@@ -89,7 +131,7 @@ export default function DashboardPage() {
                 View all
               </Link>
             </div>
-            <InvoiceTable invoices={INVOICES.slice(0, 5)} compact />
+            <InvoiceTable invoices={invoices.slice(0, 5)} compact />
           </div>
         </div>
 
@@ -99,7 +141,7 @@ export default function DashboardPage() {
             pending={summary.pending}
             overdue={summary.overdue}
           />
-          <ActivityFeed />
+          <ActivityFeed items={activity} loading={loading} />
           <div className="border border-line bg-paper p-5">
             <p className="text-xs uppercase tracking-[0.14em] text-muted">
               Current plan
@@ -112,8 +154,8 @@ export default function DashboardPage() {
             </div>
             <p className="mt-2 text-sm text-muted">
               {user?.plan === "pro"
-                ? "Full access unlocked for this demo session."
-                : "Upgrade to walk the full billing + admin story."}
+                ? "Plan stored on your Supabase profile."
+                : "Upgrade writes Pro to your profile in Supabase."}
             </p>
             <ButtonLink
               href="/billing"

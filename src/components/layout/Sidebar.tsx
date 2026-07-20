@@ -9,9 +9,8 @@ import {
   IconDashboard,
   IconInvoices,
 } from "@/components/ui/Icons";
-import { getCurrentUser, signOut } from "@/lib/auth";
-import { useEffect, useState } from "react";
-import type { SessionUser } from "@/lib/mock-data";
+import { signOut } from "@/lib/auth";
+import type { SessionUser } from "@/lib/types";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: IconDashboard },
@@ -23,19 +22,15 @@ const NAV = [
 type SidebarProps = {
   open: boolean;
   onClose: () => void;
+  user: SessionUser | null;
 };
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, user }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<SessionUser | null>(null);
 
-  useEffect(() => {
-    setUser(getCurrentUser());
-  }, [pathname]);
-
-  function handleSignOut() {
-    signOut();
+  async function handleSignOut() {
+    await signOut();
     router.push("/login");
   }
 
@@ -44,7 +39,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       .split(" ")
       .map((n) => n[0])
       .join("")
-      .slice(0, 2) ?? "PC";
+      .slice(0, 2)
+      .toUpperCase() ?? "PC";
 
   return (
     <>

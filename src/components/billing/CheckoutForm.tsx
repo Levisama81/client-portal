@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { IconCheck } from "@/components/ui/Icons";
-import { setPlan } from "@/lib/auth";
-import { PLAN } from "@/lib/mock-data";
+import { upgradeToPro } from "@/lib/data";
+import { PLAN } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
 
 export function CheckoutForm() {
@@ -14,16 +14,24 @@ export function CheckoutForm() {
   const [card, setCard] = useState("4242 4242 4242 4242");
   const [expiry, setExpiry] = useState("12 / 28");
   const [cvc, setCvc] = useState("424");
-  const [name, setName] = useState("Maya Chen");
+  const [name, setName] = useState("");
   const [step, setStep] = useState<"form" | "processing">("form");
+  const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
     setLoading(true);
     setStep("processing");
-    await new Promise((r) => setTimeout(r, 1400));
-    setPlan("pro");
-    router.push("/billing/success");
+    try {
+      await new Promise((r) => setTimeout(r, 900));
+      await upgradeToPro();
+      router.push("/billing/success");
+    } catch (err) {
+      setStep("form");
+      setError(err instanceof Error ? err.message : "Upgrade failed");
+      setLoading(false);
+    }
   }
 
   if (step === "processing") {
@@ -33,7 +41,9 @@ export function CheckoutForm() {
         <p className="mt-4 font-display text-2xl text-forest">
           Confirming payment…
         </p>
-        <p className="mt-2 text-sm text-muted">Talking to mock Stripe</p>
+        <p className="mt-2 text-sm text-muted">
+          Saving Pro plan to Supabase
+        </p>
       </div>
     );
   }
@@ -46,7 +56,7 @@ export function CheckoutForm() {
       >
         <div className="mb-8 border-b border-line pb-6">
           <p className="text-xs uppercase tracking-[0.14em] text-muted">
-            Mock Stripe checkout
+            Mock Stripe · live profile update
           </p>
           <h2 className="mt-2 font-display text-2xl font-semibold text-forest">
             Payment details
@@ -104,6 +114,12 @@ export function CheckoutForm() {
           </div>
         </div>
 
+        {error ? (
+          <p className="mt-4 text-sm text-danger" role="alert">
+            {error}
+          </p>
+        ) : null}
+
         <Button
           type="submit"
           size="lg"
@@ -113,7 +129,7 @@ export function CheckoutForm() {
           Pay {formatCurrency(PLAN.priceCents)}
         </Button>
         <p className="mt-3 text-center text-xs text-muted">
-          Demo only — no real charge. Test card UI.
+          No real charge — upgrades your Supabase profile to Pro.
         </p>
       </form>
 

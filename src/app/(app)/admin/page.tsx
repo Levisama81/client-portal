@@ -1,53 +1,122 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { useAppShell } from "@/components/layout/AppShell";
 import { ClientsTable } from "@/components/admin/ClientsTable";
 import { MrrBars } from "@/components/admin/MrrBars";
 import { Metric } from "@/components/ui/Metric";
+import { fetchClients, fetchRevenueSeries } from "@/lib/data";
 import { formatCurrency } from "@/lib/format";
-import { CLIENTS, adminMrr } from "@/lib/mock-data";
+import {
+  adminMrr,
+  type Client,
+  type RevenuePoint,
+} from "@/lib/types";
 
 export default function AdminPage() {
   const { openMenu } = useAppShell();
-  const mrr = adminMrr(CLIENTS);
-  const active = CLIENTS.filter((c) => c.status === "active").length;
-  const pro = CLIENTS.filter((c) => c.plan === "pro").length;
-  const trial = CLIENTS.filter((c) => c.status === "trial").length;
-  const churned = CLIENTS.filter((c) => c.status === "churned").length;
+  const [clients, setClients] = useState<Client[]>([]);
+  const [revenue, setRevenue] = useState<RevenuePoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const mrr = adminMrr(clients);
+  const active = clients.filter((c) => c.status === "active").length;
+  const pro = clients.filter((c) => c.plan === "pro").length;
+  const trial = clients.filter((c) => c.status === "trial").length;
+  const churned = clients.filter((c) => c.status === "churned").length;
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [c, r] = await Promise.all([
+          fetchClients(),
+          fetchRevenueSeries(),
+        ]);
+        if (!cancelled) {
+          setClients(c);
+          setRevenue(r);
+        }
+      } catch (e) {
+        if (!cancelled)
+          setError(e instanceof Error ? e.message : "Failed to load admin");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <AppHeader
         title="Admin"
-        subtitle="Founder snapshot—clients, plans, and monthly revenue at a glance."
+        subtitle="Founder snapshot from Supabase—clients, plans, and MRR."
         onMenu={openMenu}
       />
 
+      {error ? (
+        <p className="border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+
       <section className="animate-fade-up border border-line bg-paper px-5 py-2 sm:px-0 sm:py-6">
         <div className="grid sm:grid-cols-4">
-          <Metric label="MRR" value={formatCurrency(mrr)} hint="Active plans" />
-          <Metric label="Active" value={String(active)} hint="Paying or live" />
-          <Metric label="Pro seats" value={String(pro)} hint="On Portico Pro" />
-          <Metric label="Trials" value={String(trial)} hint="In evaluation" />
+          <Metric
+            label="MRR"
+            value={loading ? "…" : formatCurrency(mrr)}
+            hint="Active plans"
+          />
+          <Metric
+            label="Active"
+            value={loading ? "…" : String(active)}
+            hint="Paying or live"
+          />
+          <Metric
+            label="Pro seats"
+            value={loading ? "…" : String(pro)}
+            hint="On Portico Pro"
+          />
+          <Metric
+            label="Trials"
+            value={loading ? "…" : String(trial)}
+            hint="In evaluation"
+          />
         </div>
       </section>
 
       <section className="animate-fade-up delay-1 grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <MrrBars />
+        <MrrBars series={revenue} loading={loading} />
         <div className="border border-forest bg-forest p-6 text-paper">
           <p className="text-xs uppercase tracking-[0.14em] text-chartreuse">
             Plan mix
           </p>
           <h3 className="mt-2 font-display text-2xl">Workspace health</h3>
           <div className="mt-6 space-y-4">
-            <MixRow label="Pro" value={pro} total={CLIENTS.length} accent />
-            <MixRow label="Trial" value={trial} total={CLIENTS.length} />
-            <MixRow label="Churned" value={churned} total={CLIENTS.length} />
+            <MixRow
+              label="Pro"
+              value={pro}
+              total={Math.max(clients.length, 1)}
+              accent
+            />
+            <MixRow
+              label="Trial"
+              value={trial}
+              total={Math.max(clients.length, 1)}
+            />
+            <MixRow
+              label="Churned"
+              value={churned}
+              total={Math.max(clients.length, 1)}
+            />
           </div>
           <p className="mt-6 text-sm text-paper/55">
-            Toggle plans live once Supabase lands. For now this is the review
-            story founders care about.
+            Client rows live in Supabase. Plan toggles can be wired next.
           </p>
         </div>
       </section>
@@ -57,9 +126,15 @@ export default function AdminPage() {
           <h2 className="font-display text-2xl font-semibold text-forest">
             Clients
           </h2>
-          <p className="text-sm text-muted">{CLIENTS.length} workspaces</p>
+          <p className="text-sm text-muted">
+            {loading ? "…" : `${clients.length} workspaces`}
+          </p>
         </div>
-        <ClientsTable clients={CLIENTS} />
+        {loading ? (
+          <p className="text-sm text-muted">Loading clients…</p>
+        ) : (
+          <ClientsTable clients={clients} />
+        )}
       </section>
     </div>
   );

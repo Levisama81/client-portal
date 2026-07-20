@@ -2,7 +2,7 @@
 
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatCurrency, formatDate } from "@/lib/format";
-import type { Client } from "@/lib/mock-data";
+import type { Client } from "@/lib/types";
 
 export function ClientsTable({ clients }: { clients: Client[] }) {
   return (

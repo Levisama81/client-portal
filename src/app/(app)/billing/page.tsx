@@ -5,22 +5,26 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { useAppShell } from "@/components/layout/AppShell";
 import { PlanCard } from "@/components/billing/PlanCard";
 import { IconCheck } from "@/components/ui/Icons";
-import { getPlan } from "@/lib/auth";
-import type { PlanId } from "@/lib/mock-data";
+import type { PlanId } from "@/lib/types";
 
 export default function BillingPage() {
-  const { openMenu } = useAppShell();
+  const { openMenu, user, refreshUser } = useAppShell();
   const [plan, setPlanState] = useState<PlanId>("free");
 
   useEffect(() => {
-    setPlanState(getPlan());
+    setPlanState(user?.plan ?? "free");
+  }, [user]);
+
+  useEffect(() => {
+    void refreshUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh once on mount
   }, []);
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <AppHeader
         title="Billing"
-        subtitle="One paid plan. No maze of tiers—just Portico Pro."
+        subtitle="One paid plan. Upgrade writes Pro to your Supabase profile."
         onMenu={openMenu}
       />
       <div className="animate-fade-up">
@@ -29,9 +33,9 @@ export default function BillingPage() {
 
       <div className="animate-fade-up delay-1 grid gap-4 sm:grid-cols-3">
         {[
-          "Mock Stripe checkout",
-          "Plan persists in browser",
-          "Ready for real Stripe later",
+          "Checkout updates profiles.plan",
+          "Auth session via Supabase",
+          "Stripe can replace mock later",
         ].map((text) => (
           <div
             key={text}

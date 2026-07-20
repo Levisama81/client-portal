@@ -6,29 +6,43 @@ import { Logo } from "@/components/brand/Logo";
 import { PortalPreview } from "@/components/brand/PortalPreview";
 import { Button } from "@/components/ui/Button";
 import { IconArrow } from "@/components/ui/Icons";
-import { isSignedIn, signIn } from "@/lib/auth";
+import { isSignedIn, signIn, signUp } from "@/lib/auth";
+
+type Mode = "signin" | "signup";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("maya@northwind.studio");
-  const [password, setPassword] = useState("portico-demo");
+  const [mode, setMode] = useState<Mode>("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [company, setCompany] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isSignedIn()) router.replace("/dashboard");
+    (async () => {
+      if (await isSignedIn()) router.replace("/dashboard");
+    })();
   }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!email.includes("@")) {
-      setError("Enter a valid email to continue.");
+    setLoading(true);
+
+    const result =
+      mode === "signin"
+        ? await signIn(email, password)
+        : await signUp(email, password, fullName, company);
+
+    setLoading(false);
+
+    if (result.error) {
+      setError(result.error);
       return;
     }
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 700));
-    signIn(email, password);
+
     router.push("/dashboard");
   }
 
@@ -48,15 +62,15 @@ export default function LoginPage() {
             A quieter door for louder work.
           </h1>
           <p className="mt-5 max-w-sm text-base leading-relaxed text-paper/60">
-            Step into the client chamber—invoices, billing, and admin in one
-            botanical calm.
+            Supabase auth + live invoices, billing, and admin—ready for client
+            demos.
           </p>
           <div className="animate-float mt-10 max-w-md origin-bottom-left scale-[0.92]">
             <PortalPreview className="border-white/10" />
           </div>
         </div>
         <p className="relative font-mono text-[11px] uppercase tracking-[0.18em] text-chartreuse/90">
-          Demo · any password works
+          Powered by Supabase
         </p>
       </section>
 
@@ -66,16 +80,67 @@ export default function LoginPage() {
             <Logo href="/" />
           </div>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
-            Welcome back
+            {mode === "signin" ? "Welcome back" : "Create account"}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-forest sm:text-4xl">
-            Sign in
+            {mode === "signin" ? "Sign in" : "Sign up"}
           </h2>
           <p className="mt-2 text-muted">
-            Prefilled demo account—change the email if you like.
+            {mode === "signin"
+              ? "Use your Portico account."
+              : "Create a workspace—profile is stored in Supabase."}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-9 space-y-5">
+          <div className="mt-6 flex gap-2 border border-line bg-paper p-1">
+            {(["signin", "signup"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setError("");
+                }}
+                className={`flex-1 rounded-[3px] py-2 text-sm font-medium transition ${
+                  mode === m
+                    ? "bg-forest text-paper"
+                    : "text-muted hover:text-forest"
+                }`}
+              >
+                {m === "signin" ? "Sign in" : "Sign up"}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {mode === "signup" ? (
+              <>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.1em] text-muted">
+                    Full name
+                  </span>
+                  <input
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="field"
+                    placeholder="Maya Chen"
+                    required
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.1em] text-muted">
+                    Company
+                  </span>
+                  <input
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    className="field"
+                    placeholder="Northwind Studio"
+                    required
+                  />
+                </label>
+              </>
+            ) : null}
+
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.1em] text-muted">
                 Email
@@ -98,30 +163,42 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="field"
-                autoComplete="current-password"
+                autoComplete={
+                  mode === "signin" ? "current-password" : "new-password"
+                }
+                minLength={6}
                 required
               />
             </label>
+
             {error ? (
               <p className="text-sm text-danger" role="alert">
                 {error}
               </p>
             ) : null}
+
             <Button
               type="submit"
               size="lg"
               className="w-full gap-2"
               disabled={loading}
             >
-              {loading ? "Signing in…" : "Enter Portico"}
+              {loading
+                ? mode === "signin"
+                  ? "Signing in…"
+                  : "Creating…"
+                : mode === "signin"
+                  ? "Enter Portico"
+                  : "Create account"}
               {!loading ? <IconArrow className="h-4 w-4" /> : null}
             </Button>
           </form>
 
           <div className="mt-8 border border-line bg-paper/80 px-4 py-3 text-xs leading-relaxed text-muted">
-            <span className="font-medium text-forest">Tip for demos:</span> walk
-            Dashboard → Invoices → Billing checkout → Admin. Plan upgrades
-            persist in this browser.
+            <span className="font-medium text-forest">Tip:</span> In Supabase →
+            Authentication → Providers → Email, turn off{" "}
+            <span className="text-forest">Confirm email</span> for instant demo
+            signups.
           </div>
         </div>
       </section>

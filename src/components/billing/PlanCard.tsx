@@ -1,6 +1,6 @@
 import { ButtonLink } from "@/components/ui/Button";
 import { IconCheck } from "@/components/ui/Icons";
-import { PLAN } from "@/lib/mock-data";
+import { PLAN } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
 
 type PlanCardProps = {

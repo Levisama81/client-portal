@@ -1,69 +1,76 @@
-import { CURRENT_USER, type PlanId, type SessionUser } from "./mock-data";
+import { getSupabase } from "@/lib/supabase/client";
+import { fetchProfile } from "@/lib/data";
+import type { PlanId, SessionUser } from "@/lib/types";
 
-const SESSION_KEY = "portico_session";
-const PLAN_KEY = "portico_plan";
-
-export type StoredSession = {
-  user: SessionUser;
-  signedInAt: string;
+export type AuthResult = {
+  user: SessionUser | null;
+  error: string | null;
 };
 
-function canUseStorage() {
-  return typeof window !== "undefined";
+export async function getSessionUser(): Promise<SessionUser | null> {
+  return fetchProfile();
 }
 
-export function getSession(): StoredSession | null {
-  if (!canUseStorage()) return null;
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as StoredSession;
-  } catch {
-    return null;
+export async function isSignedIn(): Promise<boolean> {
+  const supabase = getSupabase();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return !!session;
+}
+
+export async function signIn(
+  email: string,
+  password: string,
+): Promise<AuthResult> {
+  const supabase = getSupabase();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) return { user: null, error: error.message };
+  const user = await fetchProfile();
+  return { user, error: null };
+}
+
+export async function signUp(
+  email: string,
+  password: string,
+  fullName: string,
+  company: string,
+): Promise<AuthResult> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: {
+        full_name: fullName.trim() || email.split("@")[0],
+        company: company.trim() || "My Studio",
+      },
+    },
+  });
+  if (error) return { user: null, error: error.message };
+
+  // If email confirmation is required, session may be null
+  if (!data.session) {
+    return {
+      user: null,
+      error:
+        "Check your email to confirm, or disable Confirm email in Supabase Auth settings for instant demo logins.",
+    };
   }
+
+  const user = await fetchProfile();
+  return { user, error: null };
 }
 
-export function isSignedIn(): boolean {
-  return !!getSession();
+export async function signOut(): Promise<void> {
+  const supabase = getSupabase();
+  await supabase.auth.signOut();
 }
 
-export function getCurrentUser(): SessionUser | null {
-  const session = getSession();
-  if (!session) return null;
-  const plan = (localStorage.getItem(PLAN_KEY) as PlanId | null) ?? session.user.plan;
-  return { ...session.user, plan };
-}
-
-export function signIn(email: string, _password: string): SessionUser {
-  const user: SessionUser = {
-    ...CURRENT_USER,
-    email: email.trim() || CURRENT_USER.email,
-    plan: (localStorage.getItem(PLAN_KEY) as PlanId | null) ?? "free",
-  };
-  const session: StoredSession = {
-    user,
-    signedInAt: new Date().toISOString(),
-  };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return user;
-}
-
-export function signOut(): void {
-  if (!canUseStorage()) return;
-  localStorage.removeItem(SESSION_KEY);
-}
-
-export function setPlan(plan: PlanId): void {
-  if (!canUseStorage()) return;
-  localStorage.setItem(PLAN_KEY, plan);
-  const session = getSession();
-  if (session) {
-    session.user.plan = plan;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  }
-}
-
-export function getPlan(): PlanId {
-  if (!canUseStorage()) return "free";
-  return (localStorage.getItem(PLAN_KEY) as PlanId | null) ?? "free";
+export async function getPlan(): Promise<PlanId> {
+  const user = await fetchProfile();
+  return user?.plan ?? "free";
 }
